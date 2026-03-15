@@ -456,7 +456,17 @@ async function extractAudioBuffer(
   endTime?: number
 ): Promise<AudioBuffer> {
   const audioContext = new AudioContext();
-  const arrayBuffer = await file.arrayBuffer();
+
+  // Firefox has a 2GB limit on decodeAudioData — read only what we need for large files
+  const MAX_DECODE_SIZE = 1.9 * 1024 * 1024 * 1024; // ~1.9GB safety margin
+  let arrayBuffer: ArrayBuffer;
+  if (file.size > MAX_DECODE_SIZE) {
+    // Slice to stay under the limit (from start of file)
+    const blob = file.slice(0, MAX_DECODE_SIZE);
+    arrayBuffer = await blob.arrayBuffer();
+  } else {
+    arrayBuffer = await file.arrayBuffer();
+  }
   const fullBuffer = await audioContext.decodeAudioData(arrayBuffer);
 
   // If no time range specified, return full buffer

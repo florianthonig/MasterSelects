@@ -110,6 +110,21 @@ class NativeHelperClientImpl {
     this.setStatus('connecting');
 
     return new Promise((resolve) => {
+      let resolved = false;
+      const safeResolve = (value: boolean) => {
+        if (!resolved) {
+          resolved = true;
+          resolve(value);
+        }
+      };
+
+      // Timeout: don't hang forever if WebSocket never connects or errors
+      const timeout = setTimeout(() => {
+        log.warn('Connection timeout after 5s');
+        this.setStatus('disconnected');
+        safeResolve(false);
+      }, 5000);
+
       try {
         this.ws = new WebSocket(`ws://127.0.0.1:${this.config.port}`);
         this.ws.binaryType = 'arraybuffer'; // Ensure binary data comes as ArrayBuffer, not Blob
@@ -141,7 +156,8 @@ class NativeHelperClientImpl {
           }
 
           this.setStatus('connected');
-          resolve(true);
+          clearTimeout(timeout);
+          safeResolve(true);
         };
 
         this.ws.onclose = () => {
@@ -150,17 +166,15 @@ class NativeHelperClientImpl {
           }
           this.setStatus('disconnected');
           this.handleDisconnect();
-          if (this.status === 'connecting') {
-            resolve(false);
-          }
+          clearTimeout(timeout);
+          safeResolve(false);
         };
 
         this.ws.onerror = () => {
           // Don't log errors when helper isn't running - it's optional
           this.setStatus('disconnected');
-          if (this.status === 'connecting') {
-            resolve(false);
-          }
+          clearTimeout(timeout);
+          safeResolve(false);
         };
 
         this.ws.onmessage = (event) => {

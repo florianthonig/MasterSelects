@@ -135,19 +135,45 @@ export function RelinkDialog({ onClose }: RelinkDialogProps) {
 
   // Handle browse button
   const handleBrowse = useCallback(async () => {
-    try {
-      const dirHandle = await (window as any).showDirectoryPicker({
-        mode: 'read',
-        startIn: 'videos',
-      });
+    // Check if File System Access API is available (Chromium only)
+    if ((window as any).showDirectoryPicker) {
+      try {
+        const dirHandle = await (window as any).showDirectoryPicker({
+          mode: 'read',
+          startIn: 'videos',
+        });
 
-      if (dirHandle) {
-        await scanFolder(dirHandle);
+        if (dirHandle) {
+          await scanFolder(dirHandle);
+        }
+      } catch (e: any) {
+        if (e.name !== 'AbortError') {
+          log.error('Browse error', e);
+        }
       }
-    } catch (e: any) {
-      if (e.name !== 'AbortError') {
-        log.error('Browse error', e);
-      }
+    } else {
+      // Fallback for Firefox: use hidden file input with webkitdirectory
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.setAttribute('webkitdirectory', '');
+      input.multiple = true;
+      input.onchange = () => {
+        if (!input.files?.length) return;
+        const foundFiles = new Map<string, File>();
+        for (const file of Array.from(input.files)) {
+          foundFiles.set(file.name.toLowerCase(), file);
+        }
+        setFileStatuses(prev => prev.map(status => {
+          if (status.status === 'missing') {
+            const match = foundFiles.get(status.name.toLowerCase());
+            if (match) {
+              return { ...status, status: 'found', newFile: match };
+            }
+          }
+          return status;
+        }));
+      };
+      input.click();
     }
   }, [scanFolder]);
 
@@ -157,77 +183,94 @@ export function RelinkDialog({ onClose }: RelinkDialogProps) {
     const missingFiles = fileStatuses.filter(s => s.status === 'missing');
     const allowMultiple = missingFiles.length > 1;
 
-    try {
-      const handles = await (window as any).showOpenFilePicker({
-        multiple: allowMultiple, // Allow multiple selection if there are multiple missing files
-        types: [{
-          description: allowMultiple
-            ? `Select missing files (${missingFiles.length} missing)`
-            : `Locate: ${fileStatus.name}`,
-          accept: {
-            'video/*': [],
-            'audio/*': [],
-            'image/*': [],
-          },
-        }],
-      });
+    // Check if File System Access API is available (Chromium only)
+    if ((window as any).showOpenFilePicker) {
+      try {
+        const handles = await (window as any).showOpenFilePicker({
+          multiple: allowMultiple,
+          types: [{
+            description: allowMultiple
+              ? `Select missing files (${missingFiles.length} missing)`
+              : `Locate: ${fileStatus.name}`,
+            accept: {
+              'video/*': [],
+              'audio/*': [],
+              'image/*': [],
+            },
+          }],
+        });
 
-      if (handles && handles.length > 0) {
-        // Build a map of selected files by name (lowercase for matching)
-        const selectedFiles = new Map<string, { file: File; handle: FileSystemFileHandle }>();
+        if (handles && handles.length > 0) {
+          const selectedFiles = new Map<string, { file: File; handle: FileSystemFileHandle }>();
+          for (const handle of handles) {
+            const file = await handle.getFile();
+            selectedFiles.set(file.name.toLowerCase(), { file, handle });
+          }
 
-        for (const handle of handles) {
-          const file = await handle.getFile();
-          selectedFiles.set(file.name.toLowerCase(), { file, handle });
+          log.debug(`User selected ${selectedFiles.size} file(s)`);
+
+          setFileStatuses(prev => prev.map(status => {
+            if (status.status === 'missing') {
+              const match = selectedFiles.get(status.name.toLowerCase());
+              if (match) {
+                log.debug(`Matched: ${status.name}`);
+                return { ...status, status: 'found', newFile: match.file, newHandle: match.handle };
+              }
+            }
+            return status;
+          }));
+
+          const stillMissing = fileStatuses.filter(s =>
+            s.status === 'missing' && !selectedFiles.has(s.name.toLowerCase())
+          );
+
+          if (stillMissing.length > 0 && handles.length > 0) {
+            try {
+              const dirHandle = await (window as any).showDirectoryPicker({
+                mode: 'read',
+                startIn: handles[0],
+              });
+              if (dirHandle) {
+                log.debug('Scanning folder for remaining files...');
+                await scanFolder(dirHandle);
+              }
+            } catch (e: any) {
+              if (e.name !== 'AbortError') {
+                log.debug('Folder access declined, using manually selected files only');
+              }
+            }
+          }
         }
-
+      } catch (e: any) {
+        if (e.name !== 'AbortError') {
+          log.error('Pick file error', e);
+        }
+      }
+    } else {
+      // Fallback for Firefox: use hidden file input
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.multiple = allowMultiple;
+      input.accept = 'video/*,audio/*,image/*';
+      input.onchange = () => {
+        if (!input.files?.length) return;
+        const selectedFiles = new Map<string, File>();
+        for (const file of Array.from(input.files)) {
+          selectedFiles.set(file.name.toLowerCase(), file);
+        }
         log.debug(`User selected ${selectedFiles.size} file(s)`);
-
-        // Match selected files against missing files
         setFileStatuses(prev => prev.map(status => {
           if (status.status === 'missing') {
             const match = selectedFiles.get(status.name.toLowerCase());
             if (match) {
               log.debug(`Matched: ${status.name}`);
-              return {
-                ...status,
-                status: 'found',
-                newFile: match.file,
-                newHandle: match.handle,
-              };
+              return { ...status, status: 'found', newFile: match };
             }
           }
           return status;
         }));
-
-        // If there are still missing files after selection, offer to scan the folder
-        const stillMissing = fileStatuses.filter(s =>
-          s.status === 'missing' && !selectedFiles.has(s.name.toLowerCase())
-        );
-
-        if (stillMissing.length > 0 && handles.length > 0) {
-          // Automatically open folder picker starting from the selected file's location
-          try {
-            const dirHandle = await (window as any).showDirectoryPicker({
-              mode: 'read',
-              startIn: handles[0], // Start in same folder as selected file
-            });
-            if (dirHandle) {
-              log.debug('Scanning folder for remaining files...');
-              await scanFolder(dirHandle);
-            }
-          } catch (e: any) {
-            // User cancelled - that's fine, we still have the manually selected files
-            if (e.name !== 'AbortError') {
-              log.debug('Folder access declined, using manually selected files only');
-            }
-          }
-        }
-      }
-    } catch (e: any) {
-      if (e.name !== 'AbortError') {
-        log.error('Pick file error', e);
-      }
+      };
+      input.click();
     }
   }, [fileStatuses, scanFolder]);
 

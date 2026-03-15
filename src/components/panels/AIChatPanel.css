@@ -81,6 +81,7 @@
   align-items: center;
 }
 
+.provider-select,
 .model-select {
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
@@ -91,6 +92,11 @@
   cursor: pointer;
 }
 
+.provider-select {
+  max-width: 90px;
+}
+
+.provider-select:hover,
 .model-select:hover {
   border-color: var(--accent);
 }
@@ -337,6 +343,15 @@
 .btn-send:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.btn-send.btn-stop {
+  background: var(--error, #e74c3c);
+  color: #fff;
+}
+
+.btn-send.btn-stop:hover {
+  background: var(--error-hover, #c0392b);
 }
 
 /* Editor Mode Toggle */

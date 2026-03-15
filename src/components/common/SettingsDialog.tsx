@@ -54,8 +54,12 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
   // Local state for API keys (to avoid saving on every keystroke)
   const [localKeys, setLocalKeys] = useState<{ [key: string]: string }>({ ...apiKeys });
 
+  // OAuth tokens are managed separately (not through localKeys) — skip them on save
+  const oauthManagedKeys = new Set(['anthropicOAuthToken', 'anthropicRefreshToken']);
+
   const handleSave = useCallback(() => {
     Object.entries(localKeys).forEach(([provider, key]) => {
+      if (oauthManagedKeys.has(provider)) return;
       setApiKey(provider as keyof typeof apiKeys, key);
     });
     onClose();

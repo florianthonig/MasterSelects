@@ -21,8 +21,14 @@ export type PreviewQuality = 1 | 0.5 | 0.25;
 // GPU power preference options
 export type GPUPowerPreference = 'high-performance' | 'low-power';
 
+// AI chat provider options
+export type AIProvider = 'openai' | 'anthropic';
+
 interface APIKeys {
   openai: string;
+  anthropic: string;  // Anthropic API key (works with any plan including Max)
+  anthropicOAuthToken: string;  // OAuth access token from Claude subscription
+  anthropicRefreshToken: string;  // OAuth refresh token
   assemblyai: string;
   deepgram: string;
   piapi: string;  // PiAPI key for AI video generation (Kling, Luma, etc.)
@@ -84,6 +90,12 @@ interface SettingsState {
   // Changelog settings
   showChangelogOnStartup: boolean;
 
+  // AI Chat settings
+  aiProvider: AIProvider;
+  aiModel: string;
+  anthropicOAuthExpiresAt: number;  // Unix timestamp when OAuth token expires
+  anthropicOAuthEmail: string;  // Email of logged-in Claude account
+
   // UI state
   isSettingsOpen: boolean;
 
@@ -97,6 +109,10 @@ interface SettingsState {
   setCustomHue: (hue: number) => void;
   setCustomBrightness: (brightness: number) => void;
   setApiKey: (provider: keyof APIKeys, key: string) => void;
+  setAIProvider: (provider: AIProvider) => void;
+  setAIModel: (model: string) => void;
+  setAnthropicOAuth: (token: string, refreshToken: string, expiresIn: number, email: string) => void;
+  clearAnthropicOAuth: () => void;
   setTranscriptionProvider: (provider: TranscriptionProvider) => void;
   setPreviewQuality: (quality: PreviewQuality) => void;
   setShowTransparencyGrid: (show: boolean) => void;
@@ -140,6 +156,9 @@ export const useSettingsStore = create<SettingsState>()(
       customBrightness: 15, // Default: dark
       apiKeys: {
         openai: '',
+        anthropic: '',
+        anthropicOAuthToken: '',
+        anthropicRefreshToken: '',
         assemblyai: '',
         deepgram: '',
         piapi: '',
@@ -147,6 +166,10 @@ export const useSettingsStore = create<SettingsState>()(
         klingAccessKey: '',
         klingSecretKey: '',
       },
+      aiProvider: 'openai' as AIProvider,
+      aiModel: 'gpt-5.1',
+      anthropicOAuthExpiresAt: 0,
+      anthropicOAuthEmail: '',
       transcriptionProvider: 'local',
       previewQuality: 1, // Full quality by default
       showTransparencyGrid: false, // Don't show checkerboard by default
@@ -194,6 +217,39 @@ export const useSettingsStore = create<SettingsState>()(
           .catch((err) => {
             log.error('Failed to save API key:', err);
           });
+      },
+
+      setAIProvider: (provider) => set({ aiProvider: provider }),
+      setAIModel: (model) => set({ aiModel: model }),
+
+      setAnthropicOAuth: (token, refreshToken, expiresIn, email) => {
+        const expiresAt = Date.now() + expiresIn * 1000;
+        set((state) => ({
+          apiKeys: {
+            ...state.apiKeys,
+            anthropicOAuthToken: token,
+            anthropicRefreshToken: refreshToken,
+          },
+          anthropicOAuthExpiresAt: expiresAt,
+          anthropicOAuthEmail: email,
+        }));
+        // Persist tokens encrypted
+        apiKeyManager.storeKeyByType('anthropicOAuthToken', token).catch((err) => log.error('Failed to save OAuth token:', err));
+        apiKeyManager.storeKeyByType('anthropicRefreshToken', refreshToken).catch((err) => log.error('Failed to save refresh token:', err));
+      },
+
+      clearAnthropicOAuth: () => {
+        set((state) => ({
+          apiKeys: {
+            ...state.apiKeys,
+            anthropicOAuthToken: '',
+            anthropicRefreshToken: '',
+          },
+          anthropicOAuthExpiresAt: 0,
+          anthropicOAuthEmail: '',
+        }));
+        apiKeyManager.storeKeyByType('anthropicOAuthToken', '').catch(() => {});
+        apiKeyManager.storeKeyByType('anthropicRefreshToken', '').catch(() => {});
       },
 
       setTranscriptionProvider: (provider) => {
@@ -321,6 +377,10 @@ export const useSettingsStore = create<SettingsState>()(
         theme: state.theme,
         customHue: state.customHue,
         customBrightness: state.customBrightness,
+        aiProvider: state.aiProvider,
+        aiModel: state.aiModel,
+        anthropicOAuthExpiresAt: state.anthropicOAuthExpiresAt,
+        anthropicOAuthEmail: state.anthropicOAuthEmail,
         transcriptionProvider: state.transcriptionProvider,
         previewQuality: state.previewQuality,
         showTransparencyGrid: state.showTransparencyGrid,

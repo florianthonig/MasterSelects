@@ -10,11 +10,14 @@ const STORE_NAME = 'api-keys';
 const ENCRYPTION_KEY_ID = 'encryption-key';
 
 // Supported API key types
-export type ApiKeyType = 'openai' | 'assemblyai' | 'deepgram' | 'piapi' | 'youtube' | 'klingAccessKey' | 'klingSecretKey';
+export type ApiKeyType = 'openai' | 'anthropic' | 'anthropicOAuthToken' | 'anthropicRefreshToken' | 'assemblyai' | 'deepgram' | 'piapi' | 'youtube' | 'klingAccessKey' | 'klingSecretKey';
 
 // Key IDs for each API key type (stored in IndexedDB)
 const KEY_IDS: Record<ApiKeyType, string> = {
   openai: 'openai-api-key',
+  anthropic: 'anthropic-api-key',
+  anthropicOAuthToken: 'anthropic-oauth-token',
+  anthropicRefreshToken: 'anthropic-refresh-token',
   assemblyai: 'assemblyai-api-key',
   deepgram: 'deepgram-api-key',
   piapi: 'piapi-api-key',
@@ -281,6 +284,9 @@ class ApiKeyManager {
   async getAllKeys(): Promise<Record<ApiKeyType, string>> {
     const keys: Record<ApiKeyType, string> = {
       openai: '',
+      anthropic: '',
+      anthropicOAuthToken: '',
+      anthropicRefreshToken: '',
       assemblyai: '',
       deepgram: '',
       piapi: '',

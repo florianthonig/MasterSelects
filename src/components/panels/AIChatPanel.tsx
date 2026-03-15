@@ -1,35 +1,11 @@
-// AI Chat Panel - Chat interface with timeline editing tools using OpenAI API
+// AI Chat Panel - Chat interface with timeline editing tools (OpenAI + Anthropic)
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { AI_TOOLS, executeAITool, getQuickTimelineSummary } from '../../services/aiTools';
+import { sendChat, ALL_MODELS, getProviderForModel } from '../../services/aiChat';
+import type { NormalizedMessage, ToolCall } from '../../services/aiChat';
 import './AIChatPanel.css';
-
-// Available OpenAI models
-const OPENAI_MODELS = [
-  // GPT-5.2 series (newest - Dec 2025)
-  { id: 'gpt-5.2', name: 'GPT-5.2 (Thinking)' },
-  { id: 'gpt-5.2-pro', name: 'GPT-5.2 Pro' },
-  // GPT-5.1 series
-  { id: 'gpt-5.1', name: 'GPT-5.1' },
-  { id: 'gpt-5.1-codex', name: 'GPT-5.1 Codex' },
-  { id: 'gpt-5.1-codex-mini', name: 'GPT-5.1 Codex Mini' },
-  // GPT-5 series
-  { id: 'gpt-5', name: 'GPT-5' },
-  { id: 'gpt-5-mini', name: 'GPT-5 Mini' },
-  { id: 'gpt-5-nano', name: 'GPT-5 Nano' },
-  // Reasoning models
-  { id: 'o3', name: 'o3 (Reasoning)' },
-  { id: 'o4-mini', name: 'o4-mini (Reasoning)' },
-  { id: 'o3-pro', name: 'o3-pro (Deep Reasoning)' },
-  // GPT-4.1 series
-  { id: 'gpt-4.1', name: 'GPT-4.1' },
-  { id: 'gpt-4.1-mini', name: 'GPT-4.1 Mini' },
-  { id: 'gpt-4.1-nano', name: 'GPT-4.1 Nano' },
-  // GPT-4o series (legacy)
-  { id: 'gpt-4o', name: 'GPT-4o' },
-  { id: 'gpt-4o-mini', name: 'GPT-4o Mini' },
-];
 
 // System prompt for editor mode
 const EDITOR_SYSTEM_PROMPT = `You are an AI video editing assistant with direct access to the timeline AND media panel. You can:
@@ -89,50 +65,42 @@ interface Message {
   isToolResult?: boolean;
 }
 
-interface ToolCall {
-  id: string;
-  name: string;
-  arguments: string;
-}
-
-interface APIMessage {
-  role: 'system' | 'user' | 'assistant' | 'tool';
-  content: string | null;
-  tool_calls?: Array<{
-    id: string;
-    type: 'function';
-    function: { name: string; arguments: string };
-  }>;
-  tool_call_id?: string;
-}
-
 export function AIChatPanel() {
-  const { apiKeys, openSettings } = useSettingsStore();
+  const { apiKeys, openSettings, aiProvider, aiModel, setAIProvider, setAIModel } = useSettingsStore();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [model, setModel] = useState('gpt-5.1');
   const [error, setError] = useState<string | null>(null);
-  const [editorMode, setEditorMode] = useState(true); // Enable tools by default
+  const [editorMode, setEditorMode] = useState(true);
   const [currentToolAction, setCurrentToolAction] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, currentToolAction]);
 
-  // Check if API key is available
-  const hasApiKey = !!apiKeys.openai;
+  // Check if API key or OAuth token is available for current provider
+  const currentApiKey = aiProvider === 'openai' ? apiKeys.openai : apiKeys.anthropic;
+  const hasOAuthToken = aiProvider === 'anthropic' && !!apiKeys.anthropicOAuthToken;
+  const hasApiKey = !!currentApiKey || hasOAuthToken;
 
-  // Build API messages from chat history
-  const buildAPIMessages = useCallback((userContent: string): APIMessage[] => {
-    const apiMessages: APIMessage[] = [];
+  // Handle unified model change — auto-set provider based on model
+  const handleModelChange = useCallback((modelId: string) => {
+    const provider = getProviderForModel(modelId);
+    setAIProvider(provider);
+    setAIModel(modelId);
+  }, [setAIProvider, setAIModel]);
+
+  // Build normalized messages from chat history
+  const buildMessages = useCallback((userContent: string): NormalizedMessage[] => {
+    const normalized: NormalizedMessage[] = [];
 
     // Add system prompt in editor mode
     if (editorMode) {
-      apiMessages.push({
+      normalized.push({
         role: 'system',
         content: EDITOR_SYSTEM_PROMPT + getQuickTimelineSummary(),
       });
@@ -141,91 +109,29 @@ export function AIChatPanel() {
     // Add conversation history
     for (const msg of messages) {
       if (msg.role === 'user') {
-        apiMessages.push({ role: 'user', content: msg.content });
+        normalized.push({ role: 'user', content: msg.content });
       } else if (msg.role === 'assistant') {
-        if (msg.toolCalls && msg.toolCalls.length > 0) {
-          apiMessages.push({
-            role: 'assistant',
-            content: msg.content || null,
-            tool_calls: msg.toolCalls.map(tc => ({
-              id: tc.id,
-              type: 'function' as const,
-              function: { name: tc.name, arguments: tc.arguments },
-            })),
-          });
-        } else {
-          apiMessages.push({ role: 'assistant', content: msg.content });
-        }
+        normalized.push({
+          role: 'assistant',
+          content: msg.content || null,
+          toolCalls: msg.toolCalls,
+        });
       } else if (msg.role === 'tool' && msg.toolName) {
-        apiMessages.push({
+        normalized.push({
           role: 'tool',
           content: msg.content,
-          tool_call_id: msg.id,
+          toolCallId: msg.id,
         });
       }
     }
 
     // Add new user message
-    apiMessages.push({ role: 'user', content: userContent });
+    normalized.push({ role: 'user', content: userContent });
 
-    return apiMessages;
+    return normalized;
   }, [messages, editorMode]);
 
-  // Call OpenAI API
-  const callOpenAI = useCallback(async (apiMessages: APIMessage[]): Promise<{
-    content: string | null;
-    toolCalls: ToolCall[];
-  }> => {
-    // Newer models (GPT-5.x, o3, o4) use max_completion_tokens instead of max_tokens
-    const isNewerModel = model.startsWith('gpt-5') || model.startsWith('o3') || model.startsWith('o4');
-
-    const requestBody: Record<string, unknown> = {
-      model,
-      messages: apiMessages,
-      ...(isNewerModel
-        ? { max_completion_tokens: 4096 }
-        : { max_tokens: 4096 }),
-    };
-
-    // Add tools in editor mode
-    if (editorMode) {
-      requestBody.tools = AI_TOOLS;
-      requestBody.tool_choice = 'auto';
-    }
-
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKeys.openai}`,
-      },
-      body: JSON.stringify(requestBody),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error?.message || `API error: ${response.status}`);
-    }
-
-    const data = await response.json();
-    const choice = data.choices?.[0];
-
-    const toolCalls: ToolCall[] = (choice?.message?.tool_calls || []).map((tc: {
-      id: string;
-      function: { name: string; arguments: string };
-    }) => ({
-      id: tc.id,
-      name: tc.function.name,
-      arguments: tc.function.arguments,
-    }));
-
-    return {
-      content: choice?.message?.content || null,
-      toolCalls,
-    };
-  }, [model, editorMode, apiKeys.openai]);
-
-  // Send message to OpenAI (with tool calling loop)
+  // Send message (with tool calling loop)
   const sendMessage = useCallback(async () => {
     if (!input.trim() || !hasApiKey || isLoading) return;
 
@@ -242,18 +148,25 @@ export function AIChatPanel() {
     setError(null);
     setIsLoading(true);
 
+    const abort = new AbortController();
+    abortRef.current = abort;
+
     try {
-      const apiMessages = buildAPIMessages(userContent);
+      const normalizedMessages = buildMessages(userContent);
       let iterationCount = 0;
-      const maxIterations = 50; // Safety limit for tool iterations
+      const maxIterations = 50;
 
       while (iterationCount < maxIterations) {
+        if (abort.signal.aborted) break;
         iterationCount++;
 
-        const { content, toolCalls } = await callOpenAI(apiMessages);
+        const { content, toolCalls } = await sendChat(
+          aiProvider, normalizedMessages, aiModel, currentApiKey, AI_TOOLS, editorMode,
+        );
+
+        if (abort.signal.aborted) break;
 
         if (toolCalls.length === 0) {
-          // No tool calls - add final assistant message
           if (content) {
             const assistantMessage: Message = {
               id: `assistant-${Date.now()}`,
@@ -276,22 +189,16 @@ export function AIChatPanel() {
         };
         setMessages(prev => [...prev, assistantMessage]);
 
-        // Add assistant message to API messages
-        apiMessages.push({
+        // Add assistant message to normalized messages
+        normalizedMessages.push({
           role: 'assistant',
           content: content || null,
-          tool_calls: toolCalls.map(tc => ({
-            id: tc.id,
-            type: 'function' as const,
-            function: { name: tc.name, arguments: tc.arguments },
-          })),
+          toolCalls,
         });
 
         // Execute each tool call
-        // IMPORTANT: Always add a tool result for every tool_call to keep
-        // the conversation valid for the OpenAI API. If a tool crashes,
-        // we still send an error result back.
         for (const toolCall of toolCalls) {
+          if (abort.signal.aborted) break;
           setCurrentToolAction(`Executing: ${toolCall.name}`);
 
           let args: Record<string, unknown> = {};
@@ -318,11 +225,11 @@ export function AIChatPanel() {
           };
           setMessages(prev => [...prev, toolResultMessage]);
 
-          // Add tool result to API messages
-          apiMessages.push({
+          // Add tool result to normalized messages
+          normalizedMessages.push({
             role: 'tool',
             content: JSON.stringify(result),
-            tool_call_id: toolCall.id,
+            toolCallId: toolCall.id,
           });
         }
 
@@ -333,12 +240,25 @@ export function AIChatPanel() {
         setError('Too many tool iterations - stopping to prevent infinite loop');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to send message');
+      if (!abort.signal.aborted) {
+        setError(err instanceof Error ? err.message : 'Failed to send message');
+      }
     } finally {
+      abortRef.current = null;
       setIsLoading(false);
       setCurrentToolAction(null);
     }
-  }, [input, hasApiKey, isLoading, buildAPIMessages, callOpenAI]);
+  }, [input, hasApiKey, isLoading, buildMessages, aiProvider, aiModel, currentApiKey, editorMode]);
+
+  // Stop AI generation
+  const stopGeneration = useCallback(() => {
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
+      setIsLoading(false);
+      setCurrentToolAction(null);
+    }
+  }, []);
 
   // Handle key press
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
@@ -361,7 +281,7 @@ export function AIChatPanel() {
         <div className="ai-panel-overlay">
           <div className="ai-panel-overlay-content">
             <span className="no-key-icon">🔑</span>
-            <p>OpenAI API key required</p>
+            <p>API key required for {aiProvider === 'openai' ? 'OpenAI' : 'Anthropic'}</p>
             <button className="btn-settings" onClick={openSettings}>
               Open Settings
             </button>
@@ -383,13 +303,20 @@ export function AIChatPanel() {
           </label>
           <select
             className="model-select"
-            value={model}
-            onChange={(e) => setModel(e.target.value)}
+            value={aiModel}
+            onChange={(e) => handleModelChange(e.target.value)}
             disabled={isLoading}
           >
-            {OPENAI_MODELS.map(m => (
-              <option key={m.id} value={m.id}>{m.name}</option>
-            ))}
+            <optgroup label="Anthropic">
+              {ALL_MODELS.filter(m => m.provider === 'anthropic').map(m => (
+                <option key={m.id} value={m.id}>{m.name}</option>
+              ))}
+            </optgroup>
+            <optgroup label="OpenAI">
+              {ALL_MODELS.filter(m => m.provider === 'openai').map(m => (
+                <option key={m.id} value={m.id}>{m.name}</option>
+              ))}
+            </optgroup>
           </select>
           <button
             className="btn-clear"
@@ -410,7 +337,7 @@ export function AIChatPanel() {
             <span className="welcome-hint">
               {editorMode
                 ? 'Ask me to edit your timeline - cut clips, remove silence, etc.'
-                : `Using ${OPENAI_MODELS.find(m => m.id === model)?.name}`}
+                : `Using ${ALL_MODELS.find(m => m.id === aiModel)?.name || aiModel}`}
             </span>
           </div>
         ) : (
@@ -522,13 +449,23 @@ export function AIChatPanel() {
           disabled={isLoading}
           rows={2}
         />
-        <button
-          className="btn-send"
-          onClick={sendMessage}
-          disabled={!input.trim() || isLoading}
-        >
-          {isLoading ? '...' : 'Send'}
-        </button>
+        {isLoading ? (
+          <button
+            className="btn-send btn-stop"
+            onClick={stopGeneration}
+            title="Stop AI"
+          >
+            Stop
+          </button>
+        ) : (
+          <button
+            className="btn-send"
+            onClick={sendMessage}
+            disabled={!input.trim()}
+          >
+            Send
+          </button>
+        )}
       </div>
     </div>
   );
