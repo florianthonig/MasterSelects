@@ -66,7 +66,13 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/
 - **Unknown tool** returns HTTP 200 with `success:false`, not a 404.
 - **Timeouts abort only the HTTP wait** - the browser keeps executing. Pass a stable `idempotencyKey`
   before retrying, or you will run the edit twice.
-- Omitting `sessionId` auto-picks a tab and the target can change between calls. Pin it explicitly.
+- **Pin the session before mutating.** Omitting `sessionId` auto-picks focused+visible, and a
+  headless `agent-browser` tab reports `hasFocus: true` — so it outranks the human's real window and
+  the edit lands somewhere nobody can see. Call `bridge_list_sessions`, choose deliberately, then
+  `bridge_select_session`.
+- **`hasFocus` is not a liveness signal.** A closed tab keeps its record (still `hasFocus: true`)
+  until its heartbeat ages out. Liveness is `lastSeenAgoMs` — a live tab beats every ~3s, so
+  anything over ~10s is a corpse. Check it before trusting a session.
 
 ## 4. Surfaces and safety
 
@@ -144,6 +150,7 @@ verifyTimelineInvariants    -> after structural edits (noOverlaps, avLinkAlignme
 | `success:false, confirmationRequired:true` | resend with `confirm: true` |
 | `Tool "X" is unavailable on the <surface> surface` | wrong surface, or a devBridge-only tool on chat |
 | mutation "succeeded" but nothing changed | you were on `chat` with a mistyped surface value |
+| mutation succeeded but the user sees nothing | it went to a different tab - check `lastSeenAgoMs` and re-pin the session |
 
 Every call is traced to `.ai-bridge-tool-history.jsonl`; `bridge_get_history` and
 `bridge_get_tool_result` read it back.
