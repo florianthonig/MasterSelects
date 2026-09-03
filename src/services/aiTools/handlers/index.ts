@@ -78,6 +78,7 @@ import {
   handleImportLocalFiles,
   handleListLocalFiles,
 } from './media';
+import { handleListProjects, handleOpenProject } from './project';
 
 import {
   handleSearchYouTube,
@@ -225,6 +226,8 @@ const mediaHandlers: Record<string, (args: Record<string, unknown>, store: Retur
   deleteMediaItem: handleDeleteMediaItem,
   moveMediaItems: handleMoveMediaItems,
   createComposition: handleCreateComposition,
+  listProjects: handleListProjects,
+  openProject: handleOpenProject,
   openComposition: handleOpenComposition,
   selectMediaItems: handleSelectMediaItems,
   importLocalFiles: handleImportLocalFiles,

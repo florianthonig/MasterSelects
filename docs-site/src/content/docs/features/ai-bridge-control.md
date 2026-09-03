@@ -93,6 +93,7 @@ always use the process default from `MASTERSELECTS_BRIDGE_SURFACE`.
 
 | Group | Representative tools |
 |---|---|
+| Projects | `listProjects`, `openProject` |
 | Inspect / verify | `getTimelineState`, `getClipsInTimeRange`, `getClipDetails`, `verifyTimelineInvariants` |
 | Tracks | `createTrack`, `deleteTrack`, `setTrackVisibility`, `setTrackMuted` |
 | Place / arrange | `addClipSegment`, `moveClip`, `reorderClips`, `deleteClip`, `deleteClips` |
@@ -126,6 +127,43 @@ To enumerate the live set directly:
 curl -s -H "Authorization: Bearer $(cat .ai-bridge-token)" \
   "http://localhost:5173/api/agent-control/tools?surface=devBridge"
 ```
+
+## Projects
+
+Creating and opening a project through the editor UI calls `showDirectoryPicker()`, which browsers
+only allow inside a real user gesture. A bridge call cannot supply one, so there is no
+`createProject` tool and `openProject` cannot summon a picker.
+
+What works instead is a two-part split, because the picker is only needed to *obtain* a folder, not
+to use one:
+
+1. **Lay the project out on disk from outside the browser.** A project is a folder of empty
+   subdirectories plus a `project.json`, so `scripts/create-project.mjs` can write a valid one
+   directly:
+
+   ```bash
+   node scripts/create-project.mjs "My Project" --width 1080 --height 1920 --fps 30
+   ```
+
+   It writes the same structure and minimal `project.json` that `ProjectCoreService.initializeProject`
+   produces. Defaults to `~/Documents/MasterSelects`; override with `--root`.
+
+2. **Open it with `openProject`.** The projects folder handle the user granted once is persisted in
+   IndexedDB, so resolving a child folder by name needs no further prompt. `listProjects` enumerates
+   the valid ones (a directory counts only if it contains `project.json`).
+
+So exactly one manual step remains, and only ever once per folder: the user must pick a projects
+folder in the editor at least one time. After that, create-and-open is fully automatable.
+
+`openProject` also accepts an absolute `path`, which routes to the Native Helper backend. That path
+needs no granted handle at all, but does need the helper running.
+
+Two failure modes are worth knowing. Chrome can downgrade a persisted handle to `prompt` after a
+restart; `listProjects` and `openProject` then fail with guidance to open a project once through the
+UI, because re-requesting permission also needs a gesture. And loading a project is two steps -
+`projectFileService.loadProject()` only reads the file and stores the handle, while
+`loadProjectToStores()` rehydrates the timeline and media stores. Doing the first without the second
+leaves the editor showing the previous project's timeline under the new project's name.
 
 ## Surfaces
 

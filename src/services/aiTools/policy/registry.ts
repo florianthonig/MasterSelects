@@ -480,6 +480,8 @@ const TOOL_POLICY_MAP = new Map<string, ToolPolicyEntry>([
 
   // ── LOCAL FILE ACCESS ─────────────────────────────────────────────────
   ['listLocalFiles', { ...localFileAccess(), readOnly: true }],
+  ['listProjects', { ...localFileAccess(), readOnly: true }],
+  ['openProject', localFileAccess()],
   ['importLocalFiles', localFileAccess()],
 
   // ── MUTATING HIGH RISK ────────────────────────────────────────────────

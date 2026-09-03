@@ -19,6 +19,7 @@ const outPath = path.join(projectRoot, 'docs', 'Features', 'Editor-Tool-Referenc
 // matching pattern wins; every pattern is anchored and specific enough that the
 // display order below is also a safe match order.
 const SECTIONS = [
+  ['Projects', /^(listProjects|openProject)/],
   ['Timeline inspection', /^(getTimeline|getClipsInTimeRange|getClipDetails|verifyTimelineInvariants|getMarkers)/],
   ['Tracks', /^(createTrack|deleteTrack|setTrack)/],
   ['Clips: placement and arrangement', /^(addClipSegment|moveClip$|reorderClips|deleteClip)/],

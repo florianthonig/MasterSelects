@@ -6,6 +6,7 @@ import { trackToolDefinitions } from './tracks';
 import { analysisToolDefinitions } from './analysis';
 import { previewToolDefinitions } from './preview';
 import { mediaToolDefinitions } from './media';
+import { projectToolDefinitions } from './project';
 import { batchToolDefinitions } from './batch';
 import { youtubeToolDefinitions } from './youtube';
 import { transformToolDefinitions } from './transform';
@@ -31,6 +32,7 @@ export const AI_TOOLS = [
   ...previewToolDefinitions,
   ...analysisToolDefinitions,
   ...mediaToolDefinitions,
+  ...projectToolDefinitions,
   ...batchToolDefinitions,
   ...youtubeToolDefinitions,
   ...transformToolDefinitions,
@@ -57,6 +59,7 @@ export {
   analysisToolDefinitions,
   previewToolDefinitions,
   mediaToolDefinitions,
+  projectToolDefinitions,
   batchToolDefinitions,
   youtubeToolDefinitions,
   transformToolDefinitions,

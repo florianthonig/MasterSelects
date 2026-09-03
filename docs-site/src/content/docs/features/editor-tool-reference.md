@@ -9,11 +9,18 @@ confirmation rules and session targeting.
 > Generated from a live editor by `node scripts/generate-tool-reference.mjs`. Do not hand-edit:
 > the surface is assembled at runtime, so regenerate instead.
 
-**175 tools** - 132 require `confirm: true`, 43 are freely callable.
+**177 tools** - 134 require `confirm: true`, 43 are freely callable.
 
 The **Confirm** column reflects the gate exactly: a tool is gated when it mutates state, sets
 `requiresConfirmation`, reads local files, or touches sensitive data. That is why some read-only
 diagnostics still need confirmation.
+
+## Projects
+
+| Tool | Confirm | Risk | Description |
+|---|---|---|---|
+| `listProjects` | yes | high | List the projects in the granted projects folder. |
+| `openProject` | yes | high | Open a project by name from the granted projects folder, replacing whatever is currently open. |
 
 ## Timeline inspection
 
