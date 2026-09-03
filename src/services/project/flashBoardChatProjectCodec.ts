@@ -3,7 +3,6 @@ import type { FlashBoardChatMessage } from '../../stores/flashboardStore/types';
 import { redactFlashBoardChatImageData } from '../flashboard/FlashBoardChatImageData';
 import { normalizeStoredAgentActivityEvents } from '../flashboard/FlashBoardChatActivity';
 import type { AgentActivityEvent } from '../flashboard/FlashBoardChatTypes';
-import { hasHostedAgentReloadSnapshot } from '../kernelClient/hostedAgent';
 import type { ProjectFlashBoardChatMessage } from './types/flashboard.types';
 
 /**
@@ -102,7 +101,7 @@ export function normalizeFlashBoardChatMessage(
   const messageId = typeof message.id === 'string' && message.id.trim()
     ? message.id
     : crypto.randomUUID();
-  const canResume = wasPending && hasHostedAgentReloadSnapshot(messageId);
+  const canResume = false;
   const resumableStreamingText = canResume
     && message.isStreaming === true
     && message.text

@@ -3,14 +3,10 @@ import type {
   KernelActiveDecision,
   KernelDecisionPrompt,
 } from '../storyboard/contracts';
-import type {
-  HostedAgentFastV2ExecutionProfile,
-  HostedAgentFastV2RequestedModelClass,
-} from '../kernelClient/hostedAgent/fastV2StartContract';
 
 export type FlashBoardChatProvider = 'kernel' | 'kie';
-export type FlashBoardChatExecutionProfile = HostedAgentFastV2ExecutionProfile;
-export type FlashBoardChatModelClass = HostedAgentFastV2RequestedModelClass;
+export type FlashBoardChatExecutionProfile = 'fast' | 'verified';
+export type FlashBoardChatModelClass = 'very-fast' | 'fast' | 'slow';
 export type FlashBoardKieChatProtocol = 'claude-messages' | 'openai-responses';
 export type FlashBoardOpenAiReasoningEffort = 'none' | 'low' | 'medium' | 'high' | 'xhigh';
 export type FlashBoardChatPromptVersion = 'v2';

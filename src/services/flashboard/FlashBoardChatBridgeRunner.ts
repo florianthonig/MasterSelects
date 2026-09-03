@@ -1,4 +1,3 @@
-import { useAccountStore } from '../../stores/accountStore';
 import { useMediaStore } from '../../stores/mediaStore';
 import {
   useFlashBoardStore,
@@ -209,8 +208,7 @@ function resolveModel(
 }
 
 function resolveHostedAvailability(): boolean {
-  const account = useAccountStore.getState();
-  return account.session?.authenticated === true && account.hostedAIEnabled;
+  return false;
 }
 
 function appendPendingMessages(

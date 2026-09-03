@@ -2,7 +2,6 @@ import {
   DEFAULT_FLASHBOARD_PROVIDER_ID,
 } from '../../../stores/flashboardStore/defaults';
 import { useFlashBoardStore } from '../../../stores/flashboardStore';
-import { useAccountStore } from '../../../stores/accountStore';
 import { FlashBoardComposer } from '../flashboard/FlashBoardComposer';
 import { MediaDownloadComposer } from './MediaDownloadComposer';
 import { MediaAIGenerationQueue } from './MediaAIGenerationQueue';
@@ -28,10 +27,7 @@ export function MediaAIGenerativeTrayExpanded({
   mode,
   onCollapse,
 }: MediaAIGenerativeTrayExpandedProps) {
-  const accountSession = useAccountStore((s) => s.session);
-  const hostedAIEnabled = useAccountStore((s) => s.hostedAIEnabled);
   const flashBoardComposer = useFlashBoardStore((s) => s.composer);
-  const useHostedDefaults = Boolean(accountSession?.authenticated && hostedAIEnabled);
   const initialProviderId = getHostedInitialProviderId(flashBoardComposer.service, flashBoardComposer.providerId);
 
   return (
@@ -53,7 +49,7 @@ export function MediaAIGenerativeTrayExpanded({
         <FlashBoardComposer
           initialProviderId={initialProviderId}
           initialService="cloud"
-          initialVersion={useHostedDefaults ? 'latest' : flashBoardComposer.version}
+          initialVersion={flashBoardComposer.version}
           initialMode={mode}
           initialChatPrompt={initialChatPrompt}
           allowedServices={MEDIA_GENERATIVE_SERVICES}

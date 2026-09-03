@@ -27,7 +27,6 @@ export function AnalysisTranscriptSettings({
         clipCoverage={controller.clipCoverage}
         hasTranscript={transcriptCount > 0}
         isPartial={controller.isPartial}
-        isSignedIn={controller.isSignedIn}
         language={controller.language}
         onCancel={controller.onCancel}
         onContinue={controller.onContinue}

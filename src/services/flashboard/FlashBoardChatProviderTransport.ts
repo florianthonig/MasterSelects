@@ -1,27 +1,16 @@
-import {
-  FLASHBOARD_CHAT_MODEL_OPTIONS,
-} from './FlashBoardChatConfig';
 import type { FlashBoardChatRequest } from './FlashBoardChatTypes';
-import { sendHostedKieAgentChat } from './FlashBoardHostedAgentTransport';
 
-export async function sendKieChat(request: FlashBoardChatRequest, systemPrompt: string): Promise<string> {
-  if (!request.hostedAvailable) {
-    throw new Error('Sign in and enable hosted credits to use AI chat.');
-  }
-  const turnRequest = !request.idempotencyKey
-    ? {
-        ...request,
-        idempotencyKey: `flashboard-chat-turn:${Date.now()}:${crypto.randomUUID()}`,
-      }
-    : request;
-  const model = FLASHBOARD_CHAT_MODEL_OPTIONS.kie.find((candidate) => candidate.id === turnRequest.model);
-  if (!model?.kieProtocol) {
-    throw new Error(`Unsupported Kie.ai chat model: ${turnRequest.model}`);
-  }
-  return sendHostedKieAgentChat({
-    protocol: model.kieProtocol,
-    request: turnRequest,
-    supportsTools: model.supportsTools,
-    systemPrompt,
-  });
+export const NO_CHAT_PROVIDER_MESSAGE =
+  'No chat model provider is configured. Drive the editor from an external agent through the '
+  + 'local AI bridge (npm run mcp) instead.';
+
+/**
+ * Chat model calls are not available in the local-only build. The FlashBoard chat surface is kept
+ * for tool execution and history so the dev bridge can drive it; there is no model behind it.
+ */
+export async function sendKieChat(
+  _request: FlashBoardChatRequest,
+  _systemPrompt: string,
+): Promise<string> {
+  throw new Error(NO_CHAT_PROVIDER_MESSAGE);
 }

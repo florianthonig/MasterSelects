@@ -26,7 +26,6 @@ interface TranscriptWorkspaceHeaderProps {
   clipCoverage: number;
   hasTranscript: boolean;
   isPartial: boolean;
-  isSignedIn: boolean;
   language: string;
   onCancel: () => void;
   onContinue: () => void;
@@ -54,20 +53,11 @@ const LANGUAGES = [
 ];
 
 const TRANSCRIPTION_MODES: Array<{
-  hosted: boolean;
   id: TranscriptionProvider;
   label: string;
   shortLabel: string;
 }> = [
-  { id: 'local', label: 'Local Whisper', shortLabel: 'Local Whisper', hosted: false },
-  { id: 'openai', label: 'OpenAI Whisper', shortLabel: 'OpenAI', hosted: true },
-  { id: 'deepgram', label: 'Deepgram Nova-3', shortLabel: 'Deepgram', hosted: true },
-  {
-    id: 'hybrid',
-    label: 'Best Quality — Deepgram + OpenAI',
-    shortLabel: 'Best Quality',
-    hosted: true,
-  },
+  { id: 'local', label: 'Local Whisper', shortLabel: 'Local Whisper' },
 ];
 
 const STAGE_LABELS: Record<TranscriptFusionStage, string> = {
@@ -209,7 +199,6 @@ export function TranscriptWorkspaceHeader({
   clipCoverage,
   hasTranscript,
   isPartial,
-  isSignedIn,
   language,
   onCancel,
   onContinue,
@@ -251,7 +240,6 @@ export function TranscriptWorkspaceHeader({
             >
               {TRANSCRIPTION_MODES.map(mode => (
                 <option
-                  disabled={isSignedIn && !mode.hosted}
                   key={mode.id}
                   value={mode.id}
                 >

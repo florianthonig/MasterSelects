@@ -169,10 +169,7 @@ export const classCHardTargets = [
   { path: 'src/services/transcription/repairTranscriptDuplicates.ts', maxCurrentHits: 2 },
   { path: 'src/services/audio/metronomeScheduler.ts', maxCurrentHits: 4 },
   { path: 'src/services/transcription/clipTranscriptResolver.ts', maxCurrentHits: 1 },
-  { path: 'src/services/transcription/cloudProviders.ts', maxCurrentHits: 1 },
-  { path: 'src/services/cloudAiService.ts', maxCurrentHits: 2 },
   { path: 'src/services/compositionAudioMixer.ts', maxCurrentHits: 2 },
-  { path: 'src/services/credits/creditBalanceCoordinator.ts', maxCurrentHits: 14 },
   // 12 -> 11: packet 237 retired one hit during the composition render split.
   { path: 'src/services/compositionRenderer.ts', maxCurrentHits: 11 },
   { path: 'src/services/layerBuilder/AudioSyncHandler.ts', maxCurrentHits: 2 },
@@ -210,7 +207,6 @@ export const classCHardTargets = [
   { path: 'src/services/timelinePlacementCommands.ts', maxCurrentHits: 13 },
   { path: 'src/services/timelineSubcomposition.ts', maxCurrentHits: 9 },
   { path: 'src/stores/flashboardStore/activeGenerationRecords.ts', maxCurrentHits: 2 },
-  { path: 'src/stores/creditActivityStore.ts', maxCurrentHits: 1 },
   { path: 'src/stores/mediaDownloadStore.ts', maxCurrentHits: 6 },
   { path: 'src/stores/mediaStore/helpers/gaussianSplatSequenceImport.ts', maxCurrentHits: 1 },
   { path: 'src/stores/mediaStore/helpers/importPipeline.ts', maxCurrentHits: 1 },
@@ -269,6 +265,6 @@ export const classCHardTargets = [
 
 export const getStateAccessPolicyBaselines = {
   allowedAdapterPathCount: 36,
-  classCHardTargetFileCount: 248,
-  classCHardTargetMaxHits: 730,
+  classCHardTargetFileCount: 244,
+  classCHardTargetMaxHits: 712,
 } as const;

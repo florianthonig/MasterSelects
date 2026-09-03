@@ -6,7 +6,6 @@ import { useContextMenuPosition } from '../../hooks/useContextMenuPosition';
 import { useMediaStore } from '../../stores/mediaStore';
 import { useTimelineStore } from '../../stores/timeline';
 import { useSettingsStore, type TranscriptionProvider } from '../../stores/settingsStore';
-import { useAccountStore } from '../../stores/accountStore';
 import { projectFileService } from '../../services/projectFileService';
 import { thumbnailCacheService } from '../../services/thumbnailCacheService';
 import { captureCurrentPreviewFrameJpegBlob } from '../../services/previewFrameCapture';
@@ -173,16 +172,8 @@ export function TimelineContextMenu({
   const copiedPromptToast = showCopiedPromptToast ? (
     <div className="timeline-copy-prompt-toast" role="status" aria-live="polite">Copied</div>
   ) : null;
-  const transcriptionProvider = useSettingsStore((state) => state.transcriptionProvider);
   const openSettings = useSettingsStore((state) => state.openSettings);
-  const isSignedIn = useAccountStore((state) => Boolean(state.session?.authenticated));
-  const activeTranscriptionProviderLabel = isSignedIn
-    ? transcriptionProvider === 'deepgram'
-      ? 'Deepgram Cloud'
-      : transcriptionProvider === 'hybrid'
-        ? 'Best Quality: Deepgram + OpenAI'
-        : 'OpenAI Whisper Cloud'
-    : TRANSCRIPTION_PROVIDER_LABELS[transcriptionProvider];
+  const activeTranscriptionProviderLabel = TRANSCRIPTION_PROVIDER_LABELS.local;
 
   if (!contextMenu) return copiedPromptToast;
 

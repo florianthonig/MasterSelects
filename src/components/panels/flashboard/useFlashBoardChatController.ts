@@ -22,12 +22,7 @@ import {
   type KernelRunReport,
 } from '../../../services/flashboard/FlashBoardChatService';
 import { createAgentActivityEvent } from '../../../services/flashboard/FlashBoardChatActivity';
-import {
-  getHostedAgentModelClassAvailability,
-  resumeHostedKieAgentChat,
-} from '../../../services/flashboard/FlashBoardHostedAgentTransport';
 import { prepareFlashBoardChatVisualReferences } from '../../../services/flashboard/FlashBoardChatVisualReferences';
-import { hasHostedAgentReloadSnapshot } from '../../../services/kernelClient/hostedAgent';
 import { useFlashBoardStore } from '../../../stores/flashboardStore';
 import { useMediaStore } from '../../../stores/mediaStore';
 import { useStoryboardStore } from '../../../stores/storyboardStore';
@@ -98,7 +93,6 @@ export function useFlashBoardChatController({
   openPricingDialog,
 }: UseFlashBoardChatControllerInput) {
   const chatAbortRef = useRef<AbortController | null>(null);
-  const resumedHostedTurnIdsRef = useRef(new Set<string>());
   const copiedChatResetTimeoutRef = useRef<number | null>(null);
   const [chatPanelOpen, setChatPanelOpen] = useState(initialMode === 'chat');
   const [chatPrompt, setChatPrompt] = useState(initialChatPrompt ?? '');
@@ -110,7 +104,6 @@ export function useFlashBoardChatController({
   const [chatModelClassAvailabilityStatus, setChatModelClassAvailabilityStatus] = useState<
     'idle' | 'loading' | 'ready' | 'unavailable'
   >('idle');
-  const [chatModelClassAvailabilityRetry, setChatModelClassAvailabilityRetry] = useState(0);
   const [chatModel, setChatModelState] = useState(DEFAULT_FLASHBOARD_CHAT_MODEL);
   const [chatTemperature, setChatTemperature] = useState(DEFAULT_FLASHBOARD_CHAT_TEMPERATURE);
   const [openAiReasoningEffort, setOpenAiReasoningEffort] = useState<FlashBoardOpenAiReasoningEffort>(
@@ -161,39 +154,9 @@ export function useFlashBoardChatController({
       return;
     }
 
-    const abortController = new AbortController();
-    let cancelled = false;
-    let retryTimer: number | null = null;
-    setChatModelClassAvailabilityStatus('loading');
-    void getHostedAgentModelClassAvailability({ signal: abortController.signal }).then(
-      (modelClasses) => {
-        if (cancelled) return;
-        setAvailableChatModelClasses(modelClasses);
-        setChatModelClassAvailabilityStatus(modelClasses.length > 0 ? 'ready' : 'unavailable');
-        setChatModelClass((modelClass) => (
-          modelClasses.includes(modelClass) ? modelClass : 'fast'
-        ));
-        if (modelClasses.length === 0) {
-          retryTimer = window.setTimeout(() => {
-            if (!cancelled) setChatModelClassAvailabilityRetry((value) => value + 1);
-          }, 2_000);
-        }
-      },
-      (error: unknown) => {
-        if (cancelled || (error instanceof DOMException && error.name === 'AbortError')) return;
-        setAvailableChatModelClasses([]);
-        setChatModelClassAvailabilityStatus('unavailable');
-        retryTimer = window.setTimeout(() => {
-          if (!cancelled) setChatModelClassAvailabilityRetry((value) => value + 1);
-        }, 2_000);
-      },
-    );
-    return () => {
-      cancelled = true;
-      abortController.abort();
-      if (retryTimer !== null) window.clearTimeout(retryTimer);
-    };
-  }, [canUseHostedChat, chatModelClassAvailabilityRetry, chatPanelOpen]);
+    setAvailableChatModelClasses([]);
+    setChatModelClassAvailabilityStatus('unavailable');
+  }, [canUseHostedChat, chatPanelOpen]);
 
   useEffect(() => {
     const fallbackModel = buildFlashBoardChatModelFallback({ chatModel, chatModelOptions });
@@ -525,122 +488,6 @@ export function useFlashBoardChatController({
   useEffect(() => {
     reportFlashBoardBridgeChatModelClass(chatModelClass);
   }, [chatModelClass]);
-
-  useEffect(() => {
-    if (isChatting || !canUseHostedChat) return;
-    const pendingMessage = chatMessages.find((message) => (
-      message.role === 'assistant'
-      && message.isPending === true
-      && hasHostedAgentReloadSnapshot(message.id)
-      && !resumedHostedTurnIdsRef.current.has(message.id)
-    ));
-    if (!pendingMessage) return;
-
-    resumedHostedTurnIdsRef.current.add(pendingMessage.id);
-    const abortController = new AbortController();
-    chatAbortRef.current = abortController;
-    const executedToolCalls: FlashBoardExecutedToolCall[] = [
-      ...(pendingMessage.toolCalls ?? []),
-    ];
-    let streamedResponse = pendingMessage.isStreaming ? pendingMessage.text : '';
-    const updatePending = (patch: Partial<FlashBoardChatMessage>) => {
-      setChatMessages((current) => current.map((message) => (
-        message.id === pendingMessage.id && message.isPending
-          ? { ...message, ...patch }
-          : message
-      )));
-    };
-    const appendActivity = (event: AgentActivityEvent | null) => {
-      if (!event) return;
-      setChatMessages((current) => current.map((message) => (
-        message.id === pendingMessage.id && message.isPending
-          ? {
-              ...message,
-              activityEvents: [
-                ...(message.activityEvents ?? []).filter((candidate) => candidate.id !== event.id),
-                event,
-              ].slice(-100),
-            }
-          : message
-      )));
-    };
-
-    setIsChatting(true);
-    setChatError(null);
-    updatePending({ isError: undefined, text: 'Reconnecting to kernel…' });
-
-    if (streamedResponse) {
-      updatePending({ isStreaming: true, text: streamedResponse });
-    }
-
-    void resumeHostedKieAgentChat({
-      assistantMessageId: pendingMessage.id,
-      request: {
-        activityRunId: pendingMessage.id,
-        hostedAvailable: true,
-        model: activeChatModelId,
-        onActivityEvent: appendActivity,
-        onExecutedToolCalls: (toolCalls) => {
-          executedToolCalls.push(...toolCalls);
-          updatePending({ toolCalls: [...executedToolCalls] });
-        },
-        onPhase: (phase) => {
-          if (streamedResponse) return;
-          updatePending({
-            kernelProgress: undefined,
-            text: phase === 'kernel' ? 'Reconnecting to kernel…' : 'AI thinking…',
-          });
-        },
-        onTextDelta: (delta) => {
-          if (!delta) return;
-          streamedResponse += delta;
-          updatePending({
-            isStreaming: true,
-            kernelProgress: undefined,
-            text: streamedResponse,
-          });
-        },
-        prompt: 'Resume the active hosted-agent turn.',
-        provider: 'kie',
-        resumeMessageId: pendingMessage.id,
-        signal: abortController.signal,
-        temperature: chatTemperature,
-        toolExecutionMode: 'normal',
-      },
-    }).then((response) => {
-      if (response === null) {
-        throw new Error('The hosted-agent turn can no longer be resumed.');
-      }
-      setChatMessages((current) => buildFlashBoardChatCompletionMessages(
-        current,
-        pendingMessage.id,
-        response,
-        undefined,
-        executedToolCalls,
-      ));
-    }).catch((error) => {
-      const errorMessage = abortController.signal.aborted
-        ? 'Chat stopped.'
-        : error instanceof Error ? error.message : 'Chat resume failed.';
-      setChatMessages((current) => buildFlashBoardChatErrorMessages(
-        current,
-        pendingMessage.id,
-        errorMessage,
-      ));
-    }).finally(() => {
-      if (chatAbortRef.current === abortController) {
-        chatAbortRef.current = null;
-        setIsChatting(false);
-      }
-    });
-  }, [
-    activeChatModelId,
-    canUseHostedChat,
-    chatMessages,
-    chatTemperature,
-    isChatting,
-    setChatMessages,
-  ]);
 
   const handleStoryboardDecisionSubmit = useCallback((
     selection: StoryboardDecisionSelection,

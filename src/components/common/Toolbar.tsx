@@ -11,12 +11,9 @@ import {
 } from '../../stores/dockStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useRenderTargetStore } from '../../stores/renderTargetStore';
-import { useAccountStore } from '../../stores/accountStore';
 import { SettingsDialog } from './SettingsDialog';
 import { SavedToast } from './SavedToast';
 import { InfoDialog } from './InfoDialog';
-import { DevChatDialog } from './DevChatDialog';
-import { LeaveNoteDialog } from './LeaveNoteDialog';
 import { LegalDialog } from './LegalDialog';
 import type { LegalPage } from './LegalDialog';
 import { NativeHelperStatus } from './NativeHelperStatus';
@@ -49,9 +46,7 @@ import { useToolbarEditActions } from './toolbar/useToolbarEditActions';
 import { useToolbarProjectActions } from './toolbar/useToolbarProjectActions';
 import { useToolbarProjectShortcuts } from './toolbar/useToolbarProjectShortcuts';
 import { useToolbarViewActions } from './toolbar/useToolbarViewActions';
-import { useDevChatNotification } from './toolbar/useDevChatNotification';
 import { screenCaptureService } from '../../services/capture/ScreenCaptureService';
-import { CreditBurnMeter } from './CreditBurnMeter';
 import { runToolbarProjectBootRestore } from './toolbar/toolbarProjectStartup';
 
 const log = Logger.create('Toolbar');
@@ -102,10 +97,6 @@ export function Toolbar({ onOpenChangelog, onOpenSplash }: ToolbarProps) {
     toggleFavoriteSavedLayout: s.toggleFavoriteSavedLayout,
   })));
 
-  const accountSession = useAccountStore((s) => s.session);
-  const accountUser = useAccountStore((s) => s.user);
-  const openAccountDialog = useAccountStore((s) => s.openAccountDialog);
-  const openAuthDialog = useAccountStore((s) => s.openAuthDialog);
   const {
     isSettingsOpen, openSettings, closeSettings,
     saveMode,
@@ -132,8 +123,6 @@ export function Toolbar({ onOpenChangelog, onOpenSplash }: ToolbarProps) {
   const [pendingProjectName, setPendingProjectName] = useState<string | null>(null);
   const [showSavedToast, setShowSavedToast] = useState(false);
   const [showInfoDialog, setShowInfoDialog] = useState(false);
-  const [showDevChatDialog, setShowDevChatDialog] = useState(false);
-  const [showLeaveNoteDialog, setShowLeaveNoteDialog] = useState(false);
   const [showLegalDialog, setShowLegalDialog] = useState<LegalPage | null>(null);
   const [renameError, setRenameError] = useState<string | null>(null);
   const [projectNameDialog, setProjectNameDialog] = useState<
@@ -144,17 +133,6 @@ export function Toolbar({ onOpenChangelog, onOpenSplash }: ToolbarProps) {
   const menuBarRef = useRef<HTMLDivElement>(null);
   const autosaveTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isRenamingRef = useRef(false);
-  const {
-    markMessagesSeen: markDevChatMessagesSeen,
-    unreadCount: devChatUnreadCount,
-  } = useDevChatNotification({
-    paused: showDevChatDialog,
-  });
-
-  const openDevChat = useCallback(() => {
-    setShowDevChatDialog(true);
-  }, []);
-
   useEffect(() => {
     return screenCaptureService.subscribe(snapshot => setCapturePhase(snapshot.phase));
   }, []);
@@ -470,11 +448,8 @@ export function Toolbar({ onOpenChangelog, onOpenSplash }: ToolbarProps) {
 
         <HelpMenu
           closeMenu={closeMenu}
-          devChatUnreadCount={devChatUnreadCount}
           onMenuClick={handleMenuClick}
           onMenuHover={handleMenuHover}
-          onOpenDevChat={openDevChat}
-          onOpenLeaveNote={() => setShowLeaveNoteDialog(true)}
           openMenu={openMenu}
         />
       </div>
@@ -512,16 +487,6 @@ export function Toolbar({ onOpenChangelog, onOpenSplash }: ToolbarProps) {
             <span aria-hidden="true" /> REC
           </button>
         )}
-        {accountSession?.authenticated && (
-          <CreditBurnMeter />
-        )}
-        <button
-          className="menu-trigger"
-          onClick={() => (accountSession?.authenticated ? openAccountDialog() : openAuthDialog())}
-          type="button"
-        >
-          {accountSession?.authenticated ? (accountUser?.email?.split('@')[0] || 'Account') : 'Sign in'}
-        </button>
         <NativeHelperStatus />
 
         {!isEngineReady && (
@@ -558,13 +523,6 @@ export function Toolbar({ onOpenChangelog, onOpenSplash }: ToolbarProps) {
       )}
 
       {showInfoDialog && <InfoDialog onClose={() => setShowInfoDialog(false)} />}
-      {showDevChatDialog && (
-        <DevChatDialog
-          onClose={() => setShowDevChatDialog(false)}
-          onMessagesSeen={markDevChatMessagesSeen}
-        />
-      )}
-      {showLeaveNoteDialog && <LeaveNoteDialog onClose={() => setShowLeaveNoteDialog(false)} />}
       {showLegalDialog && <LegalDialog initialPage={showLegalDialog} onClose={() => setShowLegalDialog(null)} />}
     </div>
   );

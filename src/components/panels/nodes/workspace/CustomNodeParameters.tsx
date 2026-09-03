@@ -5,7 +5,6 @@ import {
   type NodeGraphNode,
   type ClipCustomNodeConversationMessage,
 } from '../../../../services/nodeGraph';
-import { useAccountStore } from '../../../../stores/accountStore';
 import { useTimelineStore } from '../../../../stores/timeline';
 import type { TimelineClip } from '../../../../stores/timeline/types';
 import { AINodeExposedParameters } from './AINodeExposedParameters';
@@ -20,8 +19,6 @@ import { AIPortDropdown } from './AIPortDropdown';
 
 export function CustomNodeParameters({ clip, node }: { clip: TimelineClip; node: NodeGraphNode }) {
   const updateClipAICustomNode = useTimelineStore((state) => state.updateClipAICustomNode);
-  const hostedAIEnabled = useAccountStore((state) => state.hostedAIEnabled);
-  const accountSession = useAccountStore((state) => state.session);
   const clips = useTimelineStore((state) => state.clips);
   const tracks = useTimelineStore((state) => state.tracks);
   const masterAudioState = useTimelineStore((state) => state.masterAudioState);
@@ -64,15 +61,13 @@ export function CustomNodeParameters({ clip, node }: { clip: TimelineClip; node:
     return <div className="node-workspace-inspector-empty">Custom node not found</div>;
   }
 
-  const access: NodeAIGenerationAccess = accountSession?.authenticated && hostedAIEnabled
-    ? { kind: 'hosted', label: 'Cloud' }
-    : { kind: 'none', label: 'No AI' };
+  const access: NodeAIGenerationAccess = { kind: 'none', label: 'No AI' };
   const canSendPrompt = access.kind !== 'none' && definition.ai.prompt.trim().length > 0 && !isGenerating;
   const conversationCount = definition.ai.conversation?.length ?? 0;
 
   const sendPromptToAI = async () => {
     if (access.kind === 'none') {
-      setGenerationError('Sign in to use hosted AI.');
+      setGenerationError('No AI provider is configured.');
       return;
     }
 

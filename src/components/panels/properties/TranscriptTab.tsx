@@ -2,8 +2,7 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTimelineStore } from '../../../stores/timeline';
 import { useMediaStore } from '../../../stores/mediaStore';
-import { useSettingsStore } from '../../../stores/settingsStore';
-import { useAccountStore } from '../../../stores/accountStore';
+import { useSettingsStore, type TranscriptionProvider } from '../../../stores/settingsStore';
 import type {
   TranscriptFusionArtifact,
   TranscriptFusionProviderStatus,
@@ -49,14 +48,9 @@ export function TranscriptTab({
   const [searchQuery, setSearchQuery] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
   const wordElementsRef = useRef(new Map<number, HTMLButtonElement>());
-  const transcriptionProvider = useSettingsStore(state => state.transcriptionProvider);
   const setTranscriptionProvider = useSettingsStore(state => state.setTranscriptionProvider);
-  const isSignedIn = useAccountStore(state => Boolean(state.session?.authenticated));
-  const activeTranscriptionProvider = isSignedIn
-    && !['deepgram', 'hybrid'].includes(transcriptionProvider)
-    ? 'openai'
-    : transcriptionProvider;
-  const isHybridMode = activeTranscriptionProvider === 'hybrid';
+  const activeTranscriptionProvider: TranscriptionProvider = 'local';
+  const isHybridMode = false;
   const mediaFileId = useTimelineStore(useCallback((state) => {
     const clip = state.clips.find(candidate => candidate.id === clipId);
     return clip?.source?.mediaFileId || clip?.mediaFileId;
@@ -324,7 +318,6 @@ export function TranscriptTab({
         clipCoverage={clipCoverage}
         hasTranscript={transcript.length > 0}
         isPartial={isPartial}
-        isSignedIn={isSignedIn}
         language={language}
         onCancel={handleCancel}
         onContinue={handleContinue}

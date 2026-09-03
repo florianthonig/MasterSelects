@@ -1,0 +1,275 @@
+/* Styles for the legal dialog (imprint / privacy / contact).
+   Extracted from the removed authBillingDialogs.css when account and billing UI was
+   dropped; the legal dialog reuses that dialog chrome and is the only remaining user. */
+
+
+
+.auth-billing-dialog {
+  width: min(520px, 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at top left, rgba(79, 70, 229, 0.2), transparent 38%),
+    linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(11, 18, 32, 0.98));
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+  color: var(--text-primary, #f2f5ff);
+  overflow: hidden;
+}
+
+
+
+.auth-billing-dialog-wide {
+  width: min(880px, 100%);
+}
+
+
+
+.auth-billing-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: start;
+  padding: 20px 20px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+
+
+.auth-billing-kicker {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: rgba(148, 163, 184, 0.9);
+  margin-bottom: 6px;
+}
+
+
+
+.auth-billing-header h2 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+
+
+.auth-billing-close {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary, #f2f5ff);
+  cursor: pointer;
+}
+
+
+
+/* ─── Legal Dialog ─── */
+
+.legal-tabs {
+  display: flex;
+  gap: 0;
+  padding: 0 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(15, 23, 42, 0.5);
+}
+
+
+
+.legal-lang-select {
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(15, 23, 42, 0.8);
+  color: rgba(226, 232, 240, 0.9);
+  font-size: 12px;
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='rgba(148,163,184,0.6)'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  padding-right: 22px;
+}
+
+
+
+.legal-lang-select:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+
+
+.legal-lang-select:focus {
+  border-color: rgba(99, 102, 241, 0.6);
+}
+
+
+
+.legal-lang-select option {
+  background: #1e293b;
+  color: #e2e8f0;
+}
+
+
+
+.legal-tab {
+  padding: 10px 20px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: rgba(148, 163, 184, 0.8);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+
+
+.legal-tab:hover {
+  color: rgba(226, 232, 240, 0.95);
+}
+
+
+
+.legal-tab.active {
+  color: rgba(255, 255, 255, 0.95);
+  border-bottom-color: rgba(99, 102, 241, 0.8);
+}
+
+
+
+.legal-content {
+  padding: 24px;
+  height: 60vh;
+  overflow-y: auto;
+  background: rgba(22, 22, 22, 0.95);
+  border-radius: 0 0 18px 18px;
+}
+
+
+
+.legal-text h3 {
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.95);
+  margin: 24px 0 8px;
+}
+
+
+
+.legal-text h3:first-child {
+  margin-top: 0;
+}
+
+
+
+.legal-text h4 {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(226, 232, 240, 0.85);
+  margin: 16px 0 6px;
+}
+
+
+
+.legal-text p {
+  font-size: 13px;
+  line-height: 1.65;
+  color: rgba(148, 163, 184, 0.9);
+  margin: 0 0 12px;
+}
+
+
+
+.legal-text a {
+  color: rgba(129, 140, 248, 0.9);
+  text-decoration: none;
+}
+
+
+
+.legal-text a:hover {
+  color: rgba(165, 180, 252, 1);
+  text-decoration: underline;
+}
+
+
+
+.legal-text ul {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+
+
+.legal-text li {
+  font-size: 13px;
+  line-height: 1.65;
+  color: rgba(148, 163, 184, 0.9);
+  margin-bottom: 6px;
+}
+
+
+
+.legal-text strong {
+  color: rgba(226, 232, 240, 0.95);
+}
+
+
+
+.legal-meta {
+  font-size: 11px;
+  color: rgba(100, 116, 139, 0.7);
+  margin-top: 24px;
+}
+
+
+
+.legal-contact-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  margin: 12px 0 20px;
+}
+
+
+
+.legal-contact-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+
+
+.legal-contact-label {
+  min-width: 70px;
+  font-weight: 600;
+  color: rgba(148, 163, 184, 0.7);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+
+
+.legal-contact-row a {
+  color: rgba(129, 140, 248, 0.9);
+  text-decoration: none;
+}
+
+
+
+.legal-contact-row a:hover {
+  color: rgba(165, 180, 252, 1);
+  text-decoration: underline;
+}

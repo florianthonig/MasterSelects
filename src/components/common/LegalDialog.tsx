@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { ContactEN, ImprintEN, PrivacyEN } from './legal/english';
 import { ContactDE, ImprintDE, PrivacyDE } from './legal/german';
-import './authBillingDialogs.css';
+import './legalDialog.css';
 
 type LegalPage = 'imprint' | 'privacy' | 'contact';
 type LegalLang = 'en' | 'de';

@@ -1,4 +1,3 @@
-import { useAccountStore } from '../../../stores/accountStore';
 import { useTimelineStore } from '../../../stores/timeline';
 import type {
   ClipCustomNodeConversationKind,
@@ -8,7 +7,6 @@ import type {
   TimelineClip,
   TimelineTrack,
 } from '../../../types';
-import { cloudAiService } from '../../cloudAiService';
 import {
   buildAINodeAuthoringContext,
   buildClipNodeGraph,
@@ -42,31 +40,6 @@ function truncateForAI(value: string, maxLength: number): string {
   return `${value.slice(0, maxLength)}\n[truncated ${value.length - maxLength} chars]`;
 }
 
-function parseAITextPayload(data: unknown): string {
-  const payload = data as {
-    output?: Array<{
-      content?: Array<{ text?: unknown; type?: string }>;
-      type?: string;
-    }>;
-    choices?: Array<{
-      finish_reason?: string | null;
-      message?: {
-        content?: string | null;
-      };
-    }>;
-  };
-  const choice = payload.choices?.[0];
-  if (choice?.finish_reason === 'length') {
-    throw new Error(`AI response hit the ${AI_NODE_MAX_TOKENS} token output cap before finishing. Ask for a smaller node or simplify the generated code.`);
-  }
-  const responsesText = payload.output
-    ?.flatMap((item) => item.content ?? [])
-    .filter((part) => part.type === 'output_text' && typeof part.text === 'string')
-    .map((part) => part.text as string)
-    .join('\n')
-    .trim();
-  return responsesText || (choice?.message?.content ?? '').trim();
-}
 
 function createAssistantChatContent(response: string, generatedCode: string | null): string {
   if (!generatedCode) {
@@ -127,12 +100,6 @@ function appendConversationTurn(
 }
 
 function resolveAINodeAccess(): AINodeGenerationAccess {
-  const account = useAccountStore.getState();
-
-  if (account.session?.authenticated && account.hostedAIEnabled) {
-    return { kind: 'hosted', label: 'Cloud' };
-  }
-
   return { kind: 'none', label: 'No AI' };
 }
 
@@ -203,7 +170,7 @@ function buildAINodeMessages(
 async function generateAINodeResponse(
   clip: TimelineClip,
   definition: ClipCustomNodeDefinition,
-  access: AINodeGenerationAccess,
+  _access: AINodeGenerationAccess,
   projectContext: { clips: TimelineClip[]; tracks: TimelineTrack[]; masterAudioState?: MasterAudioState },
   userPrompt: string,
 ): Promise<string> {
@@ -220,14 +187,7 @@ async function generateAINodeResponse(
     max_output_tokens: AI_NODE_MAX_TOKENS,
   };
 
-  if (access.kind === 'hosted') {
-    const response = await cloudAiService.createChatCompletion({
-      ...requestBody,
-      protocol: 'openai-responses',
-    });
-    return parseAITextPayload(response);
-  }
-
+  void requestBody;
   throw new Error('No AI provider is configured.');
 }
 

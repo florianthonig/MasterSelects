@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   getFlashBoardPriceQuote,
-  FLASHBOARD_PRICING_VERSION,
 } from '../../src/services/flashboard/FlashBoardPricing';
 import type { CatalogEntry } from '../../src/services/flashboard/types';
 import type { StoryboardGenerationBrief } from '../../src/services/storyboard/contracts';
@@ -181,7 +180,9 @@ describe('storyboard generation capability and prepare gate', () => {
     fetchSpy.mockRestore();
   });
 
-  it('publishes numeric versioned prices without parsing presentation labels', () => {
+  it('publishes no price quote because hosted metering was removed', () => {
+    // Pricing only ever described hosted spend. With no credits and no metered providers there is
+    // nothing to quote, and callers must not fall back to parsing presentation labels.
     expect(getFlashBoardPriceQuote({
       duration: 5,
       generateAudio: false,
@@ -189,12 +190,7 @@ describe('storyboard generation capability and prepare gate', () => {
       outputType: 'video',
       providerId: 'cloud-kling',
       service: 'cloud',
-    })).toEqual({
-      amount: expect.any(Number),
-      exact: true,
-      pricingVersion: FLASHBOARD_PRICING_VERSION,
-      unit: 'hosted-credit',
-    });
+    })).toBeNull();
     expect(getFlashBoardPriceQuote({
       outputType: 'image',
       providerId: 'unknown-image-provider',

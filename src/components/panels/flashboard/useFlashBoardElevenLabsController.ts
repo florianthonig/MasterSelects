@@ -10,7 +10,6 @@ import {
   DEFAULT_ELEVENLABS_MODEL_ID,
   DEFAULT_ELEVENLABS_VOICE_SETTINGS,
 } from '../../../stores/flashboardStore/defaults';
-import { cloudAiService } from '../../../services/cloudAiService';
 import type { ElevenLabsMp3OutputFormat } from '../../../services/elevenLabs/config';
 import {
   buildFlashBoardElevenLabsOptionsState,
@@ -118,7 +117,7 @@ export function useFlashBoardElevenLabsController({
       setElevenLabsModelsError(null);
     });
 
-    void cloudAiService.listElevenLabsModels()
+    void Promise.resolve<Parameters<typeof buildFlashBoardElevenLabsOptionsState>[0]['elevenLabsModels']>([])
       .then((models) => {
         if (cancelled) return;
 
@@ -176,13 +175,9 @@ export function useFlashBoardElevenLabsController({
       setIsLoadingElevenLabsVoices(true);
       setElevenLabsVoicesError(null);
 
-      const voicesParams = {
-        pageSize: 20,
-        search: voiceSearch.trim() || undefined,
-        sort: 'name',
-        sortDirection: 'asc',
-      } as const;
-      void cloudAiService.listElevenLabsVoices(voicesParams)
+      void Promise.resolve({
+        voices: [] as Parameters<typeof buildFlashBoardElevenLabsOptionsState>[0]['elevenLabsVoices'],
+      })
         .then((result) => {
           if (controller.signal.aborted) return;
           setElevenLabsVoices(result.voices);

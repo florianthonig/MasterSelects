@@ -13,8 +13,8 @@ import {
 import {
   getKernelEditorToolRisk,
   parseKernelEditorToolBatch,
-} from '../hostedAgent/fastV2EditorToolCatalog';
-import type { HostedAgentFastV2EditorToolRisk } from '../hostedAgent/fastV2StartContract';
+} from '../editorToolRisk';
+import type { KernelEditorToolRisk } from '../editorToolRisk';
 
 export type EditorToolBatchExecutor = (
   calls: AIToolCallExecution[],
@@ -24,7 +24,7 @@ export type EditorToolBatchExecutor = (
 
 function genericOperationRisk(
   operationId: PublicOperationIdV1,
-): HostedAgentFastV2EditorToolRisk | undefined {
+): KernelEditorToolRisk | undefined {
   if (operationId === 'timeline.editor.inspect.v1') return 'read-only';
   if (operationId === 'timeline.editor.mutate.v1') return 'mutating';
   if (operationId === 'timeline.editor.destructive.v1') return 'destructive';
@@ -43,7 +43,7 @@ function editorToolBatch(argumentsValue: Record<string, unknown>) {
 
 function maximumRisk(
   requests: readonly { toolName: string }[],
-): HostedAgentFastV2EditorToolRisk | undefined {
+): KernelEditorToolRisk | undefined {
   const risks = requests.map((request) => getKernelEditorToolRisk(request.toolName));
   if (risks.some((risk) => risk === undefined)) return undefined;
   if (risks.some((risk) => risk === 'destructive')) return 'destructive';

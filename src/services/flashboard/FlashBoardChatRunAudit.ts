@@ -1,6 +1,5 @@
 import { APP_VERSION } from '../../version';
 import { useMediaStore } from '../../stores/mediaStore';
-import { hasHostedAgentReloadSnapshot } from '../kernelClient/hostedAgent/reloadResume';
 import type {
   FlashBoardChatPromptVersion,
   FlashBoardChatProvider,
@@ -21,7 +20,6 @@ const CHAT_RUN_MEMORY_LIMIT = 100;
 const CHAT_RUN_DATABASE_LIMIT = 100;
 const CHAT_RUN_RETENTION_MS = 24 * 60 * 60 * 1_000;
 const TAB_ID_SESSION_KEY = 'masterselects.aiBridgeTabId';
-const HOSTED_TURN_IDEMPOTENCY_PREFIX = 'flashboard-chat-turn:';
 const ORPHANED_RUN_ERROR = 'The browser session ended before the chat run completed.';
 const ORPHAN_RECONCILIATION_GRACE_MS = 2 * 60 * 1000;
 
@@ -204,11 +202,6 @@ function reconcileOrphanedRunningRecord(
   if (Date.now() - record.startedAt < ORPHAN_RECONCILIATION_GRACE_MS) return record;
   const currentSessionId = readBridgeSessionId();
   if (!currentSessionId || record.sessionId !== currentSessionId) return record;
-  const assistantMessageId = record.idempotencyKey?.startsWith(HOSTED_TURN_IDEMPOTENCY_PREFIX)
-    ? record.idempotencyKey.slice(HOSTED_TURN_IDEMPOTENCY_PREFIX.length)
-    : '';
-  if (assistantMessageId && hasHostedAgentReloadSnapshot(assistantMessageId)) return record;
-
   const finishedAt = Date.now();
   const settled: FlashBoardChatRunRecord = {
     ...record,

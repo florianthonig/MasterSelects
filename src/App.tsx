@@ -11,16 +11,12 @@ import { useState, useCallback, useEffect, lazy, Suspense } from 'react';
 import { flushSync } from 'react-dom';
 import { Toolbar } from './components/common/Toolbar';
 import { DockContainer } from './components/dock';
-import { AccountDialog } from './components/common/AccountDialog';
-import { AuthDialog } from './components/common/AuthDialog';
-import { BillingSuccessCelebration } from './components/common/BillingSuccessCelebration';
 import { WelcomeOverlay } from './components/common/WelcomeOverlay';
 import { WhatsNewDialog } from './components/common/WhatsNewDialog';
 import { SplashScreen } from './components/common/SplashScreen';
 import { IndexedDBErrorDialog } from './components/common/IndexedDBErrorDialog';
 import { LinuxVulkanWarning } from './components/common/LinuxVulkanWarning';
 import { ProjectLoadProgressOverlay } from './components/common/ProjectLoadProgressOverlay';
-import { PricingDialog } from './components/common/PricingDialog';
 import { HistoryActionToast } from './components/common/HistoryActionToast';
 import { ShortcutDisplayOverlay } from './components/common/ShortcutDisplayOverlay';
 import { MuscriptorDialogHost } from './components/common/MuscriptorDialogHost';
@@ -48,7 +44,6 @@ import { useIsMobile, useForceMobile } from './hooks/useIsMobile';
 import { useMIDIRuntime } from './hooks/useMIDIRuntime';
 import { useLiveInputFeedbackCoordinator } from './hooks/useLiveInputFeedbackCoordinator';
 import { usePointerFocusHandoff } from './hooks/usePointerFocusHandoff';
-import { useAccountStore } from './stores/accountStore';
 import { useSettingsStore } from './stores/settingsStore';
 import { useUiSettingsStore } from './stores/uiSettingsStore';
 import {
@@ -83,7 +78,6 @@ function App() {
   // Check for test mode via URL param
   const urlParams = new URLSearchParams(window.location.search);
   const testMode = urlParams.get('test');
-  const [redeemCode, setRedeemCode] = useState(() => urlParams.get('redeem')?.trim() ?? '');
 
   // === ALL HOOKS MUST BE CALLED BEFORE ANY EARLY RETURNS ===
 
@@ -246,69 +240,6 @@ function App() {
   useEffect(() => {
     void loadIntegrationCredentials();
   }, [loadIntegrationCredentials]);
-
-  const accountDialog = useAccountStore((s) => s.dialog);
-  const accountCreditBalance = useAccountStore((s) => s.creditBalance);
-  const closeAccountDialog = useAccountStore((s) => s.closeDialog);
-  const isAccountInitialized = useAccountStore((s) => s.isInitialized);
-  const loadAccountState = useAccountStore((s) => s.loadAccountState);
-  const openAccountDialog = useAccountStore((s) => s.openAccountDialog);
-  const [billingSuccessCelebration, setBillingSuccessCelebration] = useState<{
-    planId: string | null;
-    token: number;
-  } | null>(null);
-  const closeBillingSuccessCelebration = useCallback(() => {
-    setBillingSuccessCelebration(null);
-  }, []);
-  useEffect(() => {
-    void loadAccountState();
-  }, [loadAccountState]);
-
-  useEffect(() => {
-    if (!isAccountInitialized) {
-      return;
-    }
-
-    const currentUrl = new URL(window.location.href);
-    const authStatus = currentUrl.searchParams.get('auth');
-    const billingStatus = currentUrl.searchParams.get('billing');
-    const billingPlanId = currentUrl.searchParams.get('plan');
-    const showBillingSuccessPreview = currentUrl.searchParams.get('showBillingSuccess') === '1';
-
-    if (authStatus !== 'success' && billingStatus !== 'success' && !showBillingSuccessPreview) {
-      return;
-    }
-
-    const finalize = async () => {
-      await loadAccountState();
-      if (!showBillingSuccessPreview) {
-        openAccountDialog();
-      }
-      if (billingStatus === 'success' || showBillingSuccessPreview) {
-        setBillingSuccessCelebration({
-          planId: billingPlanId,
-          token: Date.now(),
-        });
-      }
-
-      currentUrl.searchParams.delete('auth');
-      currentUrl.searchParams.delete('billing');
-      currentUrl.searchParams.delete('plan');
-      currentUrl.searchParams.delete('showBillingSuccess');
-      window.history.replaceState({}, document.title, `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`);
-    };
-
-    void finalize();
-  }, [isAccountInitialized, loadAccountState, openAccountDialog]);
-
-  const clearRedeemCode = useCallback(() => {
-    const currentUrl = new URL(window.location.href);
-    currentUrl.searchParams.delete('offer');
-    currentUrl.searchParams.delete('offerPreview');
-    currentUrl.searchParams.delete('redeem');
-    window.history.replaceState({}, document.title, `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`);
-    setRedeemCode('');
-  }, []);
 
   // Check for stored project on mount, then poll for changes
   // This handles the case where Toolbar's restore fails and clears handles
@@ -609,23 +540,6 @@ function App() {
               campaignTitle={activeCampaign.title}
             />
           ) : null}
-          {accountDialog === 'auth' && <AuthDialog onClose={closeAccountDialog} />}
-          {accountDialog === 'pricing' && <PricingDialog onClose={closeAccountDialog} />}
-          {accountDialog === 'account' && (
-            <AccountDialog
-              initialRedeemCode={redeemCode}
-              onClose={closeAccountDialog}
-              onRedeemed={clearRedeemCode}
-            />
-          )}
-          {billingSuccessCelebration && (
-            <BillingSuccessCelebration
-              creditBalance={accountCreditBalance}
-              onClose={closeBillingSuccessCelebration}
-              planId={billingSuccessCelebration.planId}
-              key={billingSuccessCelebration.token}
-            />
-          )}
         </>
       )}
     </div>

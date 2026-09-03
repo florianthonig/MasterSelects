@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useAccountStore } from '../../../stores/accountStore';
 import { useMediaStore } from '../../../stores/mediaStore';
 import { useSettingsStore, type TranscriptionProvider } from '../../../stores/settingsStore';
 import { useTimelineStore } from '../../../stores/timeline';
@@ -25,7 +24,6 @@ export interface TranscriptWorkspaceController {
   activeProvider: TranscriptionProvider;
   clipCoverage: number;
   isPartial: boolean;
-  isSignedIn: boolean;
   language: string;
   onCancel: () => void;
   onClear: () => void;
@@ -120,10 +118,8 @@ export function useTranscriptWorkspaceController({
 }: UseTranscriptWorkspaceControllerInput): TranscriptWorkspaceController {
   const [language, setLanguage] = useState(() => localStorage.getItem('transcriptLanguage') || 'auto');
   const [searchQuery, setSearchQuery] = useState('');
-  const provider = useSettingsStore(state => state.transcriptionProvider);
   const setProvider = useSettingsStore(state => state.setTranscriptionProvider);
-  const isSignedIn = useAccountStore(state => Boolean(state.session?.authenticated));
-  const activeProvider = isSignedIn && !['deepgram', 'hybrid'].includes(provider) ? 'openai' : provider;
+  const activeProvider: TranscriptionProvider = 'local';
   const mediaFileId = useTimelineStore(state => {
     const clip = state.clips.find(candidate => candidate.id === clipId);
     return clip?.source?.mediaFileId || clip?.mediaFileId;
@@ -172,7 +168,6 @@ export function useTranscriptWorkspaceController({
     activeProvider,
     clipCoverage: coverage,
     isPartial,
-    isSignedIn,
     language,
     onCancel,
     onClear,

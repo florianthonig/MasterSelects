@@ -1,21 +1,18 @@
-import { useAccountStore } from '../../../stores/accountStore';
+const noop = (): void => undefined;
 
+/**
+ * Hosted access no longer exists in the local-only build: there is no account, no credits and no
+ * hosted provider. The hook is kept so the composer keeps one place to ask, and every hosted
+ * capability answers "unavailable" instead of each call site inventing its own check.
+ */
 export function useFlashBoardComposerAccessState() {
-  const accountSession = useAccountStore((s) => s.session);
-  const hostedAIEnabled = useAccountStore((s) => s.hostedAIEnabled);
-  const openAuthDialog = useAccountStore((s) => s.openAuthDialog);
-  const openPricingDialog = useAccountStore((s) => s.openPricingDialog);
-  const hasHostedSession = accountSession?.authenticated === true;
-  const hasHostedAudioAccess = Boolean(accountSession?.authenticated && hostedAIEnabled);
-  const canUseHostedPromptRefiner = Boolean(accountSession?.authenticated && hostedAIEnabled);
-
   return {
-    accountSession,
-    canUseHostedPromptRefiner,
-    hasHostedAudioAccess,
-    hasHostedSession,
-    hostedAIEnabled,
-    openAuthDialog,
-    openPricingDialog,
+    accountSession: null as { authenticated: boolean } | null,
+    canUseHostedPromptRefiner: false,
+    hasHostedAudioAccess: false,
+    hasHostedSession: false,
+    hostedAIEnabled: false,
+    openAuthDialog: noop,
+    openPricingDialog: noop,
   };
 }
