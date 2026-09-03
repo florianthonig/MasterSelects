@@ -81,7 +81,8 @@ MasterSelects is a browser-based WebGPU compositor and media editor with timelin
 |---|---|
 | [Landing Page](/features/landing-page/) | Dev-only front page concept, separate URL strategy, and current landing/editor split |
 | [AI Integration](/features/ai-integration/) | Hosted Kie.ai chat, live model-tool registry, segmentation, transcription, and bridge behavior |
-| [AI Bridge Control](/features/ai-bridge-control/) | Authenticated session, schema, execution, replay, history, and MCP access to the live in-app AI tool surface |
+| [AI Bridge Control](/features/ai-bridge-control/) | Driving the editor from an external agent: MCP setup, surfaces, the confirmation gate, session targeting, and the HTTP API |
+| [Editor Tool Reference](/features/editor-tool-reference/) | Generated list of every editor tool exposed to MCP clients, with its confirmation requirement and risk level |
 | [MuScriptor Music-to-MIDI](/features/muscriptor/) | Local Native Helper audio-to-MIDI transcription, model setup, instrument mapping, and atomic timeline commit |
 | [Credit Claims](/features/credit-claims/) | Cloudflare-backed reward links for manually granted hosted credits |
 | [Live Credit Burn Meter](/features/credit-burn-meter/) | Always-visible authoritative reserve bar, confirmed run spend, settlement motion, replay safety, and reduced-motion behavior |

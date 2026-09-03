@@ -211,3 +211,4 @@ The clip context menu supports Copy Effects and Paste Effects. This copies the f
 - [Masks](/features/masks/)
 - [Text Clips](/features/text-clips/)
 - [Keyframes](/features/keyframes/)
+

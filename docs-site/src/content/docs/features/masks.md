@@ -208,3 +208,4 @@ Relevant files:
 
 - Mask path interpolation across topology changes is a best-effort Bezier-segment morph; a one-vertex source collapses added vertices to its anchor.
 - Mask mode is applied while generating the combined CPU mask texture.
+
