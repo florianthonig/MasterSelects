@@ -251,7 +251,7 @@ export function CustomNodeParameters({ clip, node }: { clip: TimelineClip; node:
         <div className="node-workspace-ai-footer">
           <span>{definition.status === 'ready' ? 'Ready' : 'Draft'}</span>
           <span>{conversationCount > 0 ? `${conversationCount} messages` : access.label}</span>
-          {access.kind === 'none' && <span>Sign in to use AI</span>}
+          {access.kind === 'none' && <span>No AI provider configured</span>}
         </div>
       </div>
     </div>

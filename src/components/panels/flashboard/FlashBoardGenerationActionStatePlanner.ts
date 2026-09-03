@@ -136,7 +136,7 @@ function buildAudioValidationError({
   if (isSunoMode) {
     if (service === 'cloud') {
       if (!accountAuthenticated) {
-        return 'Sign in to use MasterSelects Cloud music.';
+        return 'AI music generation is not available in the local-only build.';
       }
 
       if (!hostedAIEnabled) {
@@ -165,7 +165,7 @@ function buildAudioValidationError({
   }
 
   if (!accountAuthenticated) {
-    return 'Sign in to use MasterSelects Cloud speech.';
+    return 'AI speech generation is not available in the local-only build.';
   }
 
   if (!hostedAIEnabled) {
@@ -226,7 +226,7 @@ function buildBackendValidationError({
   }
 
   if (service === 'cloud' && !isHostedAudioMode && !hasHostedSession) {
-    return 'Sign in to use MasterSelects Cloud generation.';
+    return 'AI generation is not available in the local-only build.';
   }
 
   return null;

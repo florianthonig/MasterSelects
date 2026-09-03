@@ -74,39 +74,6 @@ const CONTROL_TOOLS = [
     }, ['name']),
   },
   {
-    name: 'bridge_send_chat_message',
-    description: 'Send a prompt through the real visible FlashBoard chat and wait for the terminal result. When requestedModelClass is supplied, the visible UI selector is switched to that class before the prompt runs.',
-    inputSchema: objectSchema({
-      idempotencyKey: { type: 'string' },
-      prompt: { type: 'string' },
-      requestedModelClass: { type: 'string', enum: ['very-fast', 'fast', 'slow'] },
-      sessionId: { type: 'string' },
-      timeoutMs: { type: 'number', minimum: 1000, maximum: 600000, default: 600000 },
-    }, ['prompt']),
-    annotations: {
-      readOnlyHint: false,
-      destructiveHint: true,
-      idempotentHint: false,
-      openWorldHint: true,
-    },
-  },
-  {
-    name: 'bridge_set_chat_model_class',
-    description: 'Switch the visible FlashBoard chat speed selector to Very Fast, Fast, or Slow without sending a prompt.',
-    inputSchema: objectSchema({
-      idempotencyKey: { type: 'string' },
-      modelClass: { type: 'string', enum: ['very-fast', 'fast', 'slow'] },
-      sessionId: { type: 'string' },
-      timeoutMs: { type: 'number', minimum: 1000, maximum: 600000, default: 30000 },
-    }, ['modelClass']),
-    annotations: {
-      readOnlyHint: false,
-      destructiveHint: false,
-      idempotentHint: true,
-      openWorldHint: false,
-    },
-  },
-  {
     name: 'bridge_get_history',
     description: 'Read merged project chat history, in-app AI audit records, and external bridge traces for a browser session.',
     inputSchema: objectSchema({
@@ -224,33 +191,6 @@ async function callControlTool(name, args) {
           tool: requiredString(args.name, 'name'),
         },
       });
-    case 'bridge_send_chat_message': {
-      const timeoutMs = normalizeTimeout(args.timeoutMs, 600_000);
-      return bridgeFetch('/api/agent-control/chat', {
-        method: 'POST',
-        timeoutMs,
-        body: {
-          idempotencyKey: optionalString(args.idempotencyKey) || createIdempotencyKey(),
-          prompt: requiredString(args.prompt, 'prompt'),
-          requestedModelClass: optionalString(args.requestedModelClass) || undefined,
-          sessionId: optionalString(args.sessionId) || selectedSessionId,
-          timeoutMs,
-        },
-      });
-    }
-    case 'bridge_set_chat_model_class': {
-      const timeoutMs = normalizeTimeout(args.timeoutMs, 30_000);
-      return bridgeFetch('/api/agent-control/chat/model-class', {
-        method: 'POST',
-        timeoutMs,
-        body: {
-          idempotencyKey: optionalString(args.idempotencyKey) || createIdempotencyKey(),
-          modelClass: requiredString(args.modelClass, 'modelClass'),
-          sessionId: optionalString(args.sessionId) || selectedSessionId,
-          timeoutMs,
-        },
-      });
-    }
     case 'bridge_get_history':
       return bridgeFetch(toQuery('/api/agent-control/history', {
         includeMessages: args.includeMessages === false ? 'false' : 'true',

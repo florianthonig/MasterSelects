@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "editor": "node scripts/editor-up.mjs",
     "dev:changelog": "vite --mode changelog",
     "mcp": "node scripts/masterselects-mcp.mjs",
     "mcp:smoke": "node scripts/masterselects-mcp-smoke.mjs",

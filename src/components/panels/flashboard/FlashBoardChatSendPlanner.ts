@@ -9,6 +9,7 @@ import {
   type FlashBoardOpenAiReasoningEffort,
 } from '../../../services/flashboard/FlashBoardChatService';
 import { buildFlashBoardChatRequestPrompt } from '../../../services/flashboard/FlashBoardChatHistory';
+import { NO_CHAT_PROVIDER_MESSAGE } from '../../../services/flashboard/FlashBoardChatProviderTransport';
 import type { FlashBoardChatMessage } from './FlashBoardChatOutput';
 
 export { buildFlashBoardChatRequestPrompt } from '../../../services/flashboard/FlashBoardChatHistory';
@@ -127,8 +128,6 @@ export function buildFlashBoardChatSendPlan({
   chatIntent = 'execute',
   decisionPolicy = DEFAULT_FLASHBOARD_DECISION_POLICY,
   effectiveChatPrompt,
-  hasHostedSession,
-  hostedAIEnabled,
   isChatting,
   openAiReasoningEffort,
 }: BuildFlashBoardChatSendPlanInput): FlashBoardChatSendPlan {
@@ -147,12 +146,7 @@ export function buildFlashBoardChatSendPlan({
   if (chatProvider === 'kie' && !canUseHostedChat) {
     return {
       action: 'error',
-      dialogTarget: !hasHostedSession ? 'auth' : 'pricing',
-      errorMessage: !hasHostedSession
-        ? 'Sign in to use AI chat.'
-        : !hostedAIEnabled
-          ? 'Enable hosted credits to use AI chat.'
-          : 'Hosted AI is currently unavailable.',
+      errorMessage: NO_CHAT_PROVIDER_MESSAGE,
     };
   }
 

@@ -4,6 +4,7 @@ import {
   type FlashBoardChatMessage,
 } from '../../stores/flashboardStore';
 import { createAgentActivityEvent } from './FlashBoardChatActivity';
+import { NO_CHAT_PROVIDER_MESSAGE } from './FlashBoardChatProviderTransport';
 import { prepareFlashBoardChatVisualReferences } from './FlashBoardChatVisualReferences';
 import {
   DEFAULT_FLASHBOARD_CHAT_MODEL,
@@ -88,7 +89,7 @@ export async function runFlashBoardBridgeChatTurn(
       ? resolveHostedAvailability()
       : false;
     if (provider === 'kie' && !hostedAvailable) {
-      throw new Error('Sign in and enable hosted credits to use AI chat.');
+      throw new Error(NO_CHAT_PROVIDER_MESSAGE);
     }
 
     const visualReferences = provider === 'kie'
